@@ -43,6 +43,7 @@ Invest_Message/
 │   ├── pdf/
 │   │   ├── __init__.py
 │   │   ├── renderer.py
+│   │   ├── raster.py
 │   │   └── fonts.py
 │   ├── database/
 │   │   ├── __init__.py
@@ -125,7 +126,7 @@ log
 
 - `route.py` —— 二级命令的识别与分派，按 `args[0]` 调用对应的处理函数。
 - `help.py` —— `基金 帮助`：返回帮助文本。
-- `query.py` —— `基金 查询`：读取自选或指定代码，逐只取数，调用 PDF 渲染和发送；同时作为定时到点的推送入口被注入调度器。
+- `query.py` —— `基金 查询`：读取自选或指定代码，逐只取数，调用 PDF 渲染，按 PDF 页数逐页发送图片或 PDF；同时作为定时到点的推送入口被注入调度器。
 - `watchlist_query.py` —— `基金 自选 查询`：读取自选列表，返回。
 - `watchlist_add.py` —— `基金 自选 添加`：校验六位数字与存在性，写库。
 - `watchlist_delete.py` —— `基金 自选 删除 <代码>`：校验六位数字，删库。
@@ -139,11 +140,12 @@ log
 
 - `fetcher.py` —— 调用 akshare 取数据；返回最近 N 条净值记录，按日期升序，不足 N 条时返回已有的全部。
 
-### `src/pdf` —— PDF
+### `src/pdf` —— PDF 与图片
 
-把 service 传入的结构化数据渲染成 PDF，返回字节流。
+把 service 传入的结构化数据渲染成 PDF，并提供页数读取和 PDF 页面转图片。
 
 - `renderer.py` —— 按传入参数排版并输出 PDF。
+- `raster.py` —— 使用 pypdfium2 读取 PDF 页数，并将 PDF 转为 PNG。
 - `fonts.py` —— 注册字体。
 
 ### `src/database` —— 数据库
