@@ -4,7 +4,7 @@
 
 ## `larkbot.log` —— 与上游的往来
 
-负责：接收 LarkBot 派发的用户命令、向上游注册与心跳、向用户发送文字或文件的记录。
+负责：接收 LarkBot 派发的用户命令、向上游注册与心跳、向用户发送文字、文件或图片的记录。
 
 字段：
 
@@ -16,7 +16,7 @@
 超时的 `SEND` 行省略第二个状态码：`ISO8601时间 事件 上游url 类型 用户id TIMEOUT`。
 
 - 事件四种：`RECEIVE` 收到派发 / `SEND` 发送给用户 / `REGISTER` 注册 / `HEARTBEAT` 心跳
-- 类型取值：`TEXT`/`FILE`
+- 类型取值：`TEXT`/`FILE`/`IMAGE`
 - 接口路径以 `/` 开头、不含域名，如 `/query`
 - `RECEIVE` 时为 LarkBot 派发到本程序的地址，例如 `http://127.0.0.1:9001`；其余为被调用的 LarkBot 接口完整地址（含接口路径）
 - 若请求上游接口超时时，将两个状态码替换为单个 `TIMEOUT`，其他字段不变。
@@ -27,6 +27,7 @@
 2026-11-11T09:00:00 REGISTER http://127.0.0.1:8000/register 基金 查询 /query http://127.0.0.1:9001 200 0
 2026-11-11T09:00:10 HEARTBEAT http://127.0.0.1:8000/heartbeat 200 0
 2026-11-11T09:30:00 RECEIVE http://127.0.0.1:9001/query ou_55e1a0c9 200 0
+2026-11-11T09:30:01 SEND http://127.0.0.1:8000/send/image IMAGE ou_55e1a0c9 200 0
 2026-11-11T09:30:02 SEND http://127.0.0.1:8000/send/file FILE ou_55e1a0c9 200 0
 2026-11-11T09:31:05 SEND http://127.0.0.1:8000/send/text TEXT ou_7a2c4f31 TIMEOUT
 ```

@@ -143,8 +143,8 @@ def handle_query(user_id: str, args: list[str]) -> None:
             images = None
 
     if images is not None:
-        for index, image in enumerate(images, start=1):
-            send.send_file(user_id, f"基金_{today:%Y%m%d}_{index:02d}.png", image)
+        for image in images:
+            send.send_image(user_id, image)
         return
 
     send.send_file(user_id, f"基金_{today:%Y%m%d}.pdf", data)

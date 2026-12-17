@@ -51,6 +51,15 @@ def test_send() -> None:
     assert row[1:] == ["SEND", "http://127.0.0.1:8000/send/file", "FILE", "ou_1", "200", "0"]
 
 
+def test_send_image() -> None:
+    path = LOG_DIR / "larkbot.log"
+    _reset(path)
+    larkbot_log.send("http://127.0.0.1:8000/send/image", "IMAGE", "ou_1", 200, 0)
+    row = _lines(path)[0]
+    assert len(row) == 7
+    assert row[1:] == ["SEND", "http://127.0.0.1:8000/send/image", "IMAGE", "ou_1", "200", "0"]
+
+
 def test_send_timeout_has_single_status() -> None:
     path = LOG_DIR / "larkbot.log"
     _reset(path)

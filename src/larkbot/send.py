@@ -1,4 +1,4 @@
-"""发送文字与文件两类消息。"""
+"""发送文字、文件与图片三类消息。"""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from log import larkbot_log
 
 DEFAULT_TEXT_URL = f"{get_setting().larkbot_url}/send/text"
 DEFAULT_FILE_URL = f"{get_setting().larkbot_url}/send/file"
+DEFAULT_IMAGE_URL = f"{get_setting().larkbot_url}/send/image"
 
 _TIMEOUT = 5.0
 
@@ -66,4 +67,22 @@ def send_file(user_id: str, filename: str, content: bytes) -> bool:
     )
 
     larkbot_log.send(DEFAULT_FILE_URL, "FILE", user_id, status, business_code)
+    return status == 200
+
+
+def send_image(user_id: str, content: bytes) -> bool:
+    """发送图片消息。"""
+    setting = get_setting()
+
+    encoded = base64.b64encode(content).decode("ascii")
+    status, business_code = _post(
+        DEFAULT_IMAGE_URL,
+        {
+            "program": setting.program_name,
+            "target": user_id,
+            "content_base64": encoded,
+        },
+    )
+
+    larkbot_log.send(DEFAULT_IMAGE_URL, "IMAGE", user_id, status, business_code)
     return status == 200

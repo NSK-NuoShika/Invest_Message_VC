@@ -79,6 +79,35 @@ def test_send_file_base64_has_no_newline(monkeypatch) -> None:
     assert row[1:4] == ["SEND", send.DEFAULT_FILE_URL, "FILE"]
 
 
+def test_send_image(monkeypatch) -> None:
+    _reset_log()
+    captured: list[tuple[str, dict, float]] = []
+    _install_post(monkeypatch, send, captured)
+    content = b"\xfb\xff\x00"
+    assert send.send_image("ou_1", content) is True
+    url, payload, _ = captured[0]
+    assert url == send.DEFAULT_IMAGE_URL
+    assert set(payload) == {"program", "target", "content_base64"}
+    assert payload["program"] == get_setting().program_name
+    assert payload["target"] == "ou_1"
+    assert payload["content_base64"] == base64.b64encode(content).decode("ascii")
+    assert "\n" not in payload["content_base64"]
+    row = _log_rows()[0]
+    assert len(row) == 7
+    assert row[1:4] == ["SEND", send.DEFAULT_IMAGE_URL, "IMAGE"]
+    assert row[4:] == ["ou_1", "200", "0"]
+
+
+def test_send_image_http_error_returns_false(monkeypatch) -> None:
+    _reset_log()
+    captured: list[tuple[str, dict, float]] = []
+    _install_post(monkeypatch, send, captured, status_code=400, payload={"code": 4005})
+    assert send.send_image("ou_1", b"abc") is False
+    row = _log_rows()[0]
+    assert row[1:4] == ["SEND", send.DEFAULT_IMAGE_URL, "IMAGE"]
+    assert row[4:] == ["ou_1", "400", "4005"]
+
+
 def test_send_http_error_returns_business_code(monkeypatch) -> None:
     _reset_log()
     captured: list[tuple[str, dict, float]] = []

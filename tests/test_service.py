@@ -23,11 +23,15 @@ TODAY = date(2026, 11, 11)
 def sent(monkeypatch):
     texts: list[tuple[str, str]] = []
     files: list[tuple[str, str, bytes]] = []
+    images: list[tuple[str, bytes]] = []
     monkeypatch.setattr(send, "send_text", lambda uid, content: texts.append((uid, content)))
     monkeypatch.setattr(
         send, "send_file", lambda uid, filename, content: files.append((uid, filename, content))
     )
-    return SimpleNamespace(texts=texts, files=files)
+    monkeypatch.setattr(
+        send, "send_image", lambda uid, content: images.append((uid, content))
+    )
+    return SimpleNamespace(texts=texts, files=files, images=images)
 
 
 def _report(code: str = "000001", days: int = 400, name: str | None = None) -> FundReport:
@@ -261,9 +265,10 @@ def test_query_sends_png_pages_within_threshold(
     query.handle_query("ou_1", ["7天"])
 
     assert converted == [b"%PDF-fake"]
-    assert sent.files == [
-        ("ou_1", "基金_20261111_01.png", b"png-1"),
-        ("ou_1", "基金_20261111_02.png", b"png-2"),
+    assert sent.files == []
+    assert sent.images == [
+        ("ou_1", b"png-1"),
+        ("ou_1", b"png-2"),
     ]
     assert sent.texts == []
 
@@ -278,10 +283,8 @@ def test_query_sends_png_page_numbers_with_two_digits(
 
     query.handle_query("ou_1", ["7天"])
 
-    assert [filename for _, filename, _ in sent.files] == [
-        f"基金_20261111_{index:02d}.png" for index in range(1, 13)
-    ]
-    assert [content for _, _, content in sent.files] == pngs
+    assert sent.files == []
+    assert [content for _, content in sent.images] == pngs
 
 
 def test_query_sends_pdf_above_threshold(sent, rendered, monkeypatch) -> None:

@@ -41,7 +41,7 @@ def receive(url: str, user_id: str, http_status: int | str, code: int | str) -> 
 
 
 def send(url: str, kind: str, user_id: str, http_status: int | str, code: int | str) -> None:
-    """本程序向上游发送文字或文件。kind 只取 TEXT 或 FILE。"""
+    """本程序向上游发送文字、文件或图片。kind 只取 TEXT、FILE 或 IMAGE。"""
 
     _write([_now(), "SEND", url, kind, user_id, *_status(http_status, code)])
 
