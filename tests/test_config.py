@@ -46,6 +46,7 @@ def test_defaults_without_env(build_settings) -> None:
     assert settings.port == 9000
     assert settings.larkbot_url == "http://127.0.0.1:8000"
     assert settings.heartbeat_seconds == 30
+    assert settings.image_max_pages == 2
 
 
 def test_singleton_is_shared() -> None:
@@ -60,6 +61,19 @@ def test_reads_custom_values(build_settings) -> None:
     assert settings.port == 9001
     assert settings.larkbot_url == "http://127.0.0.1:8000"
     assert settings.heartbeat_seconds == 10
+    assert settings.image_max_pages == 2
+
+
+@pytest.mark.parametrize("value", ["0", "1", "5"])
+def test_image_max_pages_explicit(build_settings, value: str) -> None:
+    settings = build_settings(_env({"IMAGE_MAX_PAGES": value}))
+    assert settings.image_max_pages == int(value)
+
+
+@pytest.mark.parametrize("value", ["-1", "abc", "1.5", "", "   "])
+def test_invalid_image_max_pages_exits(build_settings, value: str) -> None:
+    with pytest.raises(SystemExit):
+        build_settings(_env({"IMAGE_MAX_PAGES": value}))
 
 
 def test_larkbot_url_trailing_slash_removed(build_settings) -> None:

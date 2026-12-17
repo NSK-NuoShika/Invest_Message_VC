@@ -15,6 +15,7 @@ DEFAULT_PROGRAM_NAME = "基金"
 DEFAULT_PORT = 9000
 DEFAULT_LARKBOT_URL = "http://127.0.0.1:8000"
 DEFAULT_HEARTBEAT_SECONDS = 30
+DEFAULT_IMAGE_MAX_PAGES = 2
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,7 @@ class Settings:
     port: int = DEFAULT_PORT
     larkbot_url: str = DEFAULT_LARKBOT_URL
     heartbeat_seconds: int = DEFAULT_HEARTBEAT_SECONDS
+    image_max_pages: int = DEFAULT_IMAGE_MAX_PAGES
 
 
 def _fail(message: str) -> SystemExit:
@@ -62,11 +64,19 @@ def _build() -> Settings:
     if heartbeat_seconds <= 0:
         raise _fail(f"HEARTBEAT_SECONDS 必须大于 0，当前为 {heartbeat_seconds}")
 
+    if values.get("IMAGE_MAX_PAGES") is not None:
+        image_max_pages = _read_int("IMAGE_MAX_PAGES", values.get("IMAGE_MAX_PAGES"))
+        if image_max_pages < 0:
+            raise _fail(f"IMAGE_MAX_PAGES 不能小于 0，当前为 {image_max_pages}")
+    else:
+        image_max_pages = DEFAULT_IMAGE_MAX_PAGES
+
     return Settings(
         program_name=program_name,
         port=port,
         larkbot_url=larkbot_url,
         heartbeat_seconds=heartbeat_seconds,
+        image_max_pages=image_max_pages,
     )
 
 
