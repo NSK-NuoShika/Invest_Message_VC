@@ -118,14 +118,24 @@ def test_task_log() -> None:
     _reset(path)
     task_log.fetch("000001", 717, "OK")
     task_log.pdf(42593, 250, "FAIL")
+    task_log.image(2, 104512, 180, "OK")
     rows = _lines(path)
     assert [row[1:] for row in rows] == [
         ["FETCH", "000001", "717", "OK"],
         ["PDF", "42593", "250", "FAIL"],
+        ["IMAGE", "2", "104512", "180", "OK"],
     ]
     for row in rows:
-        assert len(row) == 5
+        assert len(row) == (6 if row[1] == "IMAGE" else 5)
         _assert_timestamp(row)
+
+
+def test_task_log_image_failure() -> None:
+    path = LOG_DIR / "task.log"
+    _reset(path)
+    task_log.image(0, 0, 564, "FAIL")
+    row = _lines(path)[0]
+    assert row[1:] == ["IMAGE", "0", "0", "564", "FAIL"]
 
 
 def test_concurrent_writes_do_not_interleave() -> None:

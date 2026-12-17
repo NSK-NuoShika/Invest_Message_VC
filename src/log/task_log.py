@@ -1,4 +1,4 @@
-"""写 log/task.log，记录基金取数与 PDF 生成。"""
+"""写 log/task.log，记录基金取数、PDF 生成与图片转换。"""
 
 from __future__ import annotations
 
@@ -34,3 +34,9 @@ def pdf(byte_size: int, elapsed_ms: int, result: str) -> None:
     """一次 PDF 生成的结果。result 只取 OK 或 FAIL。"""
 
     _write([_now(), "PDF", str(byte_size), str(elapsed_ms), result])
+
+
+def image(pages: int, byte_size: int, elapsed_ms: int, result: str) -> None:
+    """一次图片转换的结果。result 只取 OK 或 FAIL。"""
+
+    _write([_now(), "IMAGE", str(pages), str(byte_size), str(elapsed_ms), result])
