@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from datetime import date
 
+from config.settings import get_setting
 from database import db
 from fund import fetcher
 from larkbot import send
+from pdf import raster
 from pdf.renderer import ChartSpec, FundBlock, render
 
 # 区间词对应的净值记录条数，按交易日累计。
@@ -129,6 +131,20 @@ def handle_query(user_id: str, args: list[str]) -> None:
         data = render(blocks)
     except Exception:
         send.send_text(user_id, "PDF 生成失败，请稍后重试")
+        return
+
+    threshold = get_setting().image_max_pages
+    images: list[bytes] | None = None
+    if threshold > 0:
+        try:
+            if raster.page_count(data) <= threshold:
+                images = raster.to_pngs(data)
+        except Exception:
+            images = None
+
+    if images is not None:
+        for index, image in enumerate(images, start=1):
+            send.send_file(user_id, f"基金_{today:%Y%m%d}_{index:02d}.png", image)
         return
 
     send.send_file(user_id, f"基金_{today:%Y%m%d}.pdf", data)

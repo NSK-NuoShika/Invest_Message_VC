@@ -53,7 +53,25 @@ def rendered(monkeypatch):
 
     monkeypatch.setattr(query, "render", fake_render)
     monkeypatch.setattr(query, "_today", lambda: TODAY)
+    monkeypatch.setattr(query, "get_setting", lambda: SimpleNamespace(image_max_pages=2))
+    monkeypatch.setattr(query.raster, "page_count", lambda data: 3)
+    monkeypatch.setattr(query.raster, "to_pngs", lambda data: pytest.fail("不应转换图片"))
     return blocks
+
+
+def _use_image_presentation(monkeypatch, threshold: int, pages: int, pngs: list[bytes] | None = None):
+    monkeypatch.setattr(
+        query, "get_setting", lambda: SimpleNamespace(image_max_pages=threshold)
+    )
+    monkeypatch.setattr(query.raster, "page_count", lambda data: pages)
+    converted: list[bytes] = []
+
+    def fake_to_pngs(data: bytes) -> list[bytes]:
+        converted.append(data)
+        return [] if pngs is None else pngs
+
+    monkeypatch.setattr(query.raster, "to_pngs", fake_to_pngs)
+    return converted
 
 
 def _patch_fetch(monkeypatch, handler, module=query):
@@ -230,6 +248,111 @@ def test_query_render_failure_sends_text(sent, monkeypatch) -> None:
 
     assert sent.files == []
     assert "PDF 生成失败" in sent.texts[0][1]
+
+
+def test_query_sends_png_pages_within_threshold(
+    sent, rendered, monkeypatch
+) -> None:
+    monkeypatch.setattr(query.db, "list_watch", lambda user_id: [("000001", "甲")])
+    _patch_fetch(monkeypatch, lambda code, count: _report(code, days=10))
+    pngs = [b"png-1", b"png-2"]
+    converted = _use_image_presentation(monkeypatch, threshold=2, pages=2, pngs=pngs)
+
+    query.handle_query("ou_1", ["7天"])
+
+    assert converted == [b"%PDF-fake"]
+    assert sent.files == [
+        ("ou_1", "基金_20261111_01.png", b"png-1"),
+        ("ou_1", "基金_20261111_02.png", b"png-2"),
+    ]
+    assert sent.texts == []
+
+
+def test_query_sends_png_page_numbers_with_two_digits(
+    sent, rendered, monkeypatch
+) -> None:
+    monkeypatch.setattr(query.db, "list_watch", lambda user_id: [("000001", "甲")])
+    _patch_fetch(monkeypatch, lambda code, count: _report(code, days=10))
+    pngs = [f"png-{index}".encode() for index in range(1, 13)]
+    _use_image_presentation(monkeypatch, threshold=12, pages=12, pngs=pngs)
+
+    query.handle_query("ou_1", ["7天"])
+
+    assert [filename for _, filename, _ in sent.files] == [
+        f"基金_20261111_{index:02d}.png" for index in range(1, 13)
+    ]
+    assert [content for _, _, content in sent.files] == pngs
+
+
+def test_query_sends_pdf_above_threshold(sent, rendered, monkeypatch) -> None:
+    monkeypatch.setattr(query.db, "list_watch", lambda user_id: [("000001", "甲")])
+    _patch_fetch(monkeypatch, lambda code, count: _report(code, days=10))
+    converted = _use_image_presentation(monkeypatch, threshold=2, pages=3)
+
+    query.handle_query("ou_1", ["7天"])
+
+    assert converted == []
+    assert sent.files == [("ou_1", "基金_20261111.pdf", b"%PDF-fake")]
+    assert sent.texts == []
+
+
+def test_query_zero_threshold_always_sends_pdf(sent, rendered, monkeypatch) -> None:
+    monkeypatch.setattr(query.db, "list_watch", lambda user_id: [("000001", "甲")])
+    _patch_fetch(monkeypatch, lambda code, count: _report(code, days=10))
+    monkeypatch.setattr(
+        query, "get_setting", lambda: SimpleNamespace(image_max_pages=0)
+    )
+    monkeypatch.setattr(
+        query.raster, "page_count", lambda data: pytest.fail("阈值为 0 不应读取页数")
+    )
+    monkeypatch.setattr(
+        query.raster, "to_pngs", lambda data: pytest.fail("阈值为 0 不应转换图片")
+    )
+
+    query.handle_query("ou_1", ["7天"])
+
+    assert sent.files == [("ou_1", "基金_20261111.pdf", b"%PDF-fake")]
+    assert sent.texts == []
+
+
+def test_query_page_count_failure_falls_back_to_pdf(
+    sent, rendered, monkeypatch
+) -> None:
+    monkeypatch.setattr(query.db, "list_watch", lambda user_id: [("000001", "甲")])
+    _patch_fetch(monkeypatch, lambda code, count: _report(code, days=10))
+    monkeypatch.setattr(
+        query, "get_setting", lambda: SimpleNamespace(image_max_pages=2)
+    )
+    monkeypatch.setattr(
+        query.raster, "page_count", lambda data: (_ for _ in ()).throw(RuntimeError())
+    )
+    monkeypatch.setattr(
+        query.raster, "to_pngs", lambda data: pytest.fail("不应转换图片")
+    )
+
+    query.handle_query("ou_1", ["7天"])
+
+    assert sent.files == [("ou_1", "基金_20261111.pdf", b"%PDF-fake")]
+    assert sent.texts == []
+
+
+def test_query_image_conversion_failure_falls_back_to_pdf(
+    sent, rendered, monkeypatch
+) -> None:
+    monkeypatch.setattr(query.db, "list_watch", lambda user_id: [("000001", "甲")])
+    _patch_fetch(monkeypatch, lambda code, count: _report(code, days=10))
+    monkeypatch.setattr(
+        query, "get_setting", lambda: SimpleNamespace(image_max_pages=2)
+    )
+    monkeypatch.setattr(query.raster, "page_count", lambda data: 1)
+    monkeypatch.setattr(
+        query.raster, "to_pngs", lambda data: (_ for _ in ()).throw(RuntimeError())
+    )
+
+    query.handle_query("ou_1", ["7天"])
+
+    assert sent.files == [("ou_1", "基金_20261111.pdf", b"%PDF-fake")]
+    assert sent.texts == []
 
 
 def test_query_day_change_and_update_flag(sent, rendered, monkeypatch) -> None:
